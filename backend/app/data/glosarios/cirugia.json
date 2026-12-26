@@ -1,0 +1,18 @@
+{
+  "especialidad": "cirugia",
+  "prompt": "Consulta de Cirugía General en español. Términos: escala ASA I, II, III, IV, V, VI, índice de Charlson, ruidos hidroaéreos, RHA, palpación superficial, palpación profunda, signo de Murphy, McBurney, Blumberg, Rovsing, Psoas, Obturador, Giordano, hepatomegalia, esplenomegalia, ascitis, fosa ilíaca derecha, hipocondrio derecho, epigastrio, mesogastrio, colecistectomía laparoscópica, apendicectomía, hernioplastia, consentimiento informado, profilaxis antibiótica, anticoagulantes, antiagregantes.",
+  "reemplazos": [
+    { "patron": "\\b(asa)\\s*(uno|1)\\b", "valor": "ASA I" },
+    { "patron": "\\b(asa)\\s*(dos|2)\\b", "valor": "ASA II" },
+    { "patron": "\\b(asa)\\s*(tres|3)\\b", "valor": "ASA III" },
+    { "patron": "\\b(asa)\\s*(cuatro|4)\\b", "valor": "ASA IV" },
+    { "patron": "\\b(asa)\\s*(cinco|5)\\b", "valor": "ASA V" },
+    { "patron": "\\b(asa)\\s*(seis|6)\\b", "valor": "ASA VI" },
+    { "patron": "\\b(e\\.?p\\.?o\\.?c\\.?)\\b", "valor": "EPOC" },
+    { "patron": "\\b(r\\.?h\\.?a\\.?)\\b", "valor": "RHA" },
+    { "patron": "\\b(mc\\s*burney|mac\\s*burney|mcburney)\\b", "valor": "McBurney" },
+    { "patron": "\\b(blumber|blumberg)\\b", "valor": "Blumberg" },
+    { "patron": "\\b(rovsing|rousing)\\b", "valor": "Rovsing" },
+    { "patron": "\\b(murphy|murfi)\\b", "valor": "Murphy" }
+  ]
+}

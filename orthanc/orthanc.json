@@ -1,0 +1,88 @@
+{
+  "Name": "HCE-MedPro-PACS",
+  "StorageDirectory": "/var/lib/orthanc/db",
+  
+  "HttpServerEnabled": true,
+  "HttpPort": 8042,
+  "HttpDescribeErrors": false,
+  
+  "DicomServerEnabled": true,
+  "DicomPort": 4242,
+  "DicomScuTimeout": 10,
+  
+  "AuthenticationEnabled": true,
+  "RegisteredUsers": {
+    "admin": "CHANGE_ME_VIA_ENV",
+    "hcebackend": "CHANGE_ME_VIA_ENV",
+    "ohifviewer": "CHANGE_ME_VIA_ENV"
+  },
+  
+  "RemoteAccessAllowed": true,
+  "SslEnabled": false,
+  
+  "DicomAet": "HCEMEDPRO",
+  "DicomCheckCalledAet": false,
+  
+  "DicomModalities": {
+    "MAMOGRAFO_01": {
+      "AET": "MAMOGRAFO",
+      "Host": "127.0.0.1",
+      "Port": 104,
+      "Manufacturer": "Generic"
+    },
+    "ECOGRAFO_01": {
+      "AET": "ECOGRAFO",
+      "Host": "127.0.0.1", 
+      "Port": 104,
+      "Manufacturer": "Generic"
+    }
+  },
+  
+  "OrthancPeers": {},
+  
+  "StorageCompression": false,
+  "DeidentifyLogs": false,
+  
+  "Plugins": [
+    "/usr/share/orthanc/plugins/libOrthancPostgreSQL.so",
+    "/usr/share/orthanc/plugins/libOrthancDicomWeb.so"
+  ],
+  
+  "PostgreSQL": {
+    "EnableIndex": true,
+    "EnableStorage": false,
+    "Host": "postgres",
+    "Port": 5432,
+    "Database": "orthanc_db",
+    "Username": "orthanc_user",
+    "EnableSsl": false,
+    "MaximumConnectionRetries": 10,
+    "ConnectionRetryInterval": 5,
+    "IndexConnectionsCount": 5
+  },
+  
+  "DicomWeb": {
+    "Enable": true,
+    "Root": "/dicom-web/",
+    "EnableWado": true,
+    "WadoRoot": "/wado",
+    "Ssl": false,
+    "QidoCaseSensitive": false,
+    "Host": "orthanc",
+    "StudiesMetadata": "Full",
+    "SeriesMetadata": "Full"
+  },
+  
+  "JobsHistorySize": 10,
+  "SaveJobs": false,
+  "KeepAlive": true,
+  "HttpKeepAlive": true,
+  "TcpNoDelay": true,
+  
+  "Worklists": {
+    "Enable": false,
+    "Database": "/var/lib/orthanc/worklists"
+  },
+  
+  "WebDavEnabled": false
+}

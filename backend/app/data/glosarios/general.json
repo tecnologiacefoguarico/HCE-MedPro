@@ -1,0 +1,13 @@
+{
+  "especialidad": "general",
+  "prompt": "Historia clínica electrónica en español. Términos frecuentes: anamnesis, enfermedad actual, motivo de consulta, antecedentes patológicos, hipertensión arterial, diabetes mellitus, alergias, medicación habitual, examen físico, signos vitales, presión arterial, frecuencia cardíaca, saturación de oxígeno, IMC, diagnóstico CIE-10, plan de manejo, interconsulta, biopsia, ecografía, tomografía, resonancia magnética, laboratorio.",
+  "reemplazos": [
+    { "patron": "\\b(cie|c\\.i\\.e\\.?)\\s*(diez|10)\\b", "valor": "CIE-10" },
+    { "patron": "\\b(i\\.?m\\.?c\\.?)\\b", "valor": "IMC" },
+    { "patron": "\\b(h\\.?t\\.?a\\.?)\\b", "valor": "HTA" },
+    { "patron": "\\b(d\\.?m\\.?\\s*2|dm dos)\\b", "valor": "DM2" },
+    { "patron": "\\b(e\\.?c\\.?g\\.?)\\b", "valor": "ECG" },
+    { "patron": "\\b(sato2|sat o2|saturación de o2|saturacion de o2)\\b", "valor": "SatO2" },
+    { "patron": "\\b(a\\.?i\\.?n\\.?e\\.?s?)\\b", "valor": "AINEs" }
+  ]
+}

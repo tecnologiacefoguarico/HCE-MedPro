@@ -1,0 +1,335 @@
+services:
+
+  # ════════════════════════════════════════
+  # NGINX — Reverse Proxy + TLS
+  # ════════════════════════════════════════
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: hce-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+      - nginx_logs:/var/log/nginx
+    depends_on:
+      frontend:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+      ohif:
+        condition: service_started
+    networks:
+      - hce_front
+    healthcheck:
+      test: ["CMD", "nginx", "-t"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # ════════════════════════════════════════
+  # FRONTEND — React + TypeScript
+  # ════════════════════════════════════════
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+    container_name: hce-frontend
+    restart: unless-stopped
+    environment:
+      - REACT_APP_API_BASE_URL=/api/v1
+      - REACT_APP_OHIF_URL=/viewer
+      - REACT_APP_NOMBRE_INSTITUCION=${NOMBRE_INSTITUCION:-HCE-MedPro}
+    networks:
+      - hce_front
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # ════════════════════════════════════════
+  # MIGRATOR — Alembic (se ejecuta una vez antes del backend)
+  # ════════════════════════════════════════
+  migrator:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: hce-migrator
+    restart: on-failure
+    # Sobreescribe el CMD del Dockerfile para correr las migraciones
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      - ENVIRONMENT=production
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=${POSTGRES_DB:?Falta POSTGRES_DB en .env}
+      - POSTGRES_USER=${POSTGRES_USER:?Falta POSTGRES_USER en .env}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+      - SECRET_KEY=${SECRET_KEY:?Falta SECRET_KEY en .env}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:?Falta ENCRYPTION_KEY en .env}
+      - ORTHANC_PASS=${ORTHANC_PASS:-placeholder}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - hce_back
+    labels:
+      - "com.hce.role=migrator"
+      - "com.hce.descripcion=Ejecuta migraciones Alembic al inicio"
+
+  # ════════════════════════════════════════
+  # BACKEND — FastAPI
+  # ════════════════════════════════════════
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: hce-backend
+    restart: unless-stopped
+    environment:
+      - ENVIRONMENT=production
+      - DEBUG=false
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=${POSTGRES_DB:?Falta POSTGRES_DB en .env}
+      - POSTGRES_USER=${POSTGRES_USER:?Falta POSTGRES_USER en .env}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+      - SECRET_KEY=${SECRET_KEY:?Falta SECRET_KEY en .env}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:?Falta ENCRYPTION_KEY en .env}
+      - ORTHANC_URL=http://orthanc:8042
+      - ORTHANC_USER=${ORTHANC_USER:-hce_backend}
+      - ORTHANC_PASS=${ORTHANC_PASS:?Falta ORTHANC_PASS en .env}
+      - NOMBRE_INSTITUCION=${NOMBRE_INSTITUCION:-HCE-MedPro}
+      - WHISPER_URL=http://whisper:9000/inference
+      - WHISPER_MODEL=${WHISPER_MODEL:-small-q5_1}
+      - ALLOWED_ORIGINS=["https://localhost","https://${DOMAIN:-hce.local}","https://192.168.1.19"]
+      - ALLOWED_HOSTS=["localhost","${DOMAIN:-hce.local}","192.168.1.19"]
+    volumes:
+      - backend_logs:/app/logs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      orthanc:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+    networks:
+      - hce_front
+      - hce_back
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8000/health"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+    labels:
+      - "com.hce.role=backend"
+      - "com.hce.descripcion=API REST FastAPI HCE-MedPro"
+
+  # ════════════════════════════════════════
+  # POSTGRESQL 15
+  # ════════════════════════════════════════
+  postgres:
+    image: postgres:15-alpine
+    container_name: hce-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_INITDB_ARGS=--encoding=UTF-8 --lc-collate=es_CO.UTF-8 --lc-ctype=es_CO.UTF-8
+      - PGDATA=/var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:5432:5432"    # ← Solo loopback, NUNCA exponer externamente
+    networks:
+      - hce_back
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    command: >
+      postgres
+        -c max_connections=200
+        -c shared_buffers=512MB
+        -c effective_cache_size=2GB
+        -c maintenance_work_mem=128MB
+        -c checkpoint_completion_target=0.9
+        -c wal_buffers=32MB
+        -c default_statistics_target=100
+        -c random_page_cost=1.1
+        -c log_min_duration_statement=1000
+        -c log_connections=on
+        -c log_disconnections=on
+        -c log_statement=mod
+        -c timezone=America/Bogota
+
+  # ════════════════════════════════════════
+  # ORTHANC — PACS DICOM
+  # ════════════════════════════════════════
+  orthanc:
+    image: orthancteam/orthanc:24.4.0
+    container_name: hce-orthanc
+    restart: unless-stopped
+    environment:
+      - ORTHANC__NAME=HCE-MedPro-PACS
+      - ORTHANC__HTTP_PORT=8042
+      - ORTHANC__DICOM_PORT=4242
+      - ORTHANC__DICOM_AET=HCEMEDPRO
+      - ORTHANC__AUTHENTICATION_ENABLED=true
+      - ORTHANC__REGISTERED_USERS__admin=${ORTHANC_ADMIN_PASS:?Falta ORTHANC_ADMIN_PASS}
+      - ORTHANC__REGISTERED_USERS__hce_backend=${ORTHANC_PASS:?Falta ORTHANC_PASS}
+      - ORTHANC__REGISTERED_USERS__ohif_viewer=${ORTHANC_OHIF_PASS:?Falta ORTHANC_OHIF_PASS}
+      - ORTHANC__POSTGRESQL__ENABLE_INDEX=true
+      - ORTHANC__POSTGRESQL__HOST=postgres
+      - ORTHANC__POSTGRESQL__PORT=5432
+      - ORTHANC__POSTGRESQL__DATABASE=orthanc_db
+      - ORTHANC__POSTGRESQL__USERNAME=orthanc_user
+      - ORTHANC__POSTGRESQL__PASSWORD=${ORTHANC_DB_PASS:?Falta ORTHANC_DB_PASS}
+      - ORTHANC__DICOM_WEB__ENABLE=true
+      - ORTHANC__DICOM_WEB__ROOT=/dicom-web/
+      - ORTHANC__DICOM_WEB__ENABLE_WADO=true
+      - ORTHANC__DICOM_WEB__WADO_ROOT=/wado
+      - ORTHANC__STORAGE_COMPRESSION=false
+    volumes:
+      - orthanc_data:/var/lib/orthanc/db
+      - ./orthanc/orthanc.json:/etc/orthanc/orthanc.json:ro
+    ports:
+      - "127.0.0.1:8042:8042"    # Interfaz web (solo loopback)
+      - "4242:4242"               # DICOM desde equipos médicos en red local
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - hce_front
+      - hce_back
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c 'import socket; s=socket.create_connection((b\"127.0.0.1\",8042),3); s.close()' || exit 1"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 60s
+
+  # ════════════════════════════════════════
+  # OHIF VIEWER 3.x
+  # ════════════════════════════════════════
+  ohif:
+    image: ohif/app:v3.8.0
+    container_name: hce-ohif
+    restart: unless-stopped
+    volumes:
+      - ./ohif/app-config.js:/usr/share/nginx/html/app-config.js:ro
+    depends_on:
+      orthanc:
+        condition: service_healthy
+    networks:
+      - hce_front
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:80"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  # ════════════════════════════════════════
+  # WHISPER.CPP — Transcripción ASR local (CPU)
+  # ════════════════════════════════════════
+  whisper:
+    image: ghcr.io/ggml-org/whisper.cpp:main
+    container_name: hce-whisper
+    restart: unless-stopped
+    environment:
+      - WHISPER_MODEL=${WHISPER_MODEL:-small-q5_1}
+      - WHISPER_THREADS=${WHISPER_THREADS:-3}
+    volumes:
+      - whisper_cpp_models:/models
+      - ./whisper/entrypoint.sh:/entrypoint.sh:ro
+    entrypoint: ["sh", "-c", "tr -d '\\r' < /entrypoint.sh > /tmp/entrypoint.sh && exec sh /tmp/entrypoint.sh"]
+    ports:
+      - "127.0.0.1:9000:9000"
+    networks:
+      - hce_front
+      - hce_back
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:9000"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    deploy:
+      resources:
+        reservations:
+          memory: 512M
+    labels:
+      - "com.hce.role=whisper"
+      - "com.hce.descripcion=Servicio whisper.cpp (whisper-server) ASR local CPU"
+
+  # ════════════════════════════════════════
+  # RESPALDO AUTOMÁTICO
+  # ════════════════════════════════════════
+  backup:
+    image: postgres:15-alpine
+    container_name: hce-backup
+    restart: unless-stopped
+    environment:
+      - PGHOST=postgres
+      - PGDATABASE=${POSTGRES_DB}
+      - PGUSER=${POSTGRES_USER}
+      - PGPASSWORD=${POSTGRES_PASSWORD}
+      - ORTHANC_DB_PASS=${ORTHANC_DB_PASS:?Falta ORTHANC_DB_PASS en .env}
+      - BACKUP_RETENTION_DAYS=${BACKUP_RETENTION_DAYS:-90}
+    volumes:
+      - ./database/backups:/backups
+      - orthanc_data:/orthanc-data:ro
+      - ./scripts/backup.sh:/backup.sh:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - hce_back
+    command: >
+      sh -c "
+        apk add --no-cache dcron tar gzip &&
+        echo '0 2 * * * sh /backup.sh >> /var/log/cron.log 2>&1' | crontab - &&
+        echo '0 14 * * * sh /backup.sh >> /var/log/cron.log 2>&1' | crontab - &&
+        crond -f -l 2
+      "
+
+# ════════════════════════════════════════
+# REDES SEGMENTADAS
+# ════════════════════════════════════════
+networks:
+  hce_front:
+    name: hce_front
+    driver: bridge
+  hce_back:
+    name: hce_back
+    driver: bridge
+    internal: true       # ← Red interna, sin acceso a Internet
+
+# ════════════════════════════════════════
+# VOLÚMENES PERSISTENTES
+# ════════════════════════════════════════
+volumes:
+  postgres_data:
+    name: hce_postgres_data
+  orthanc_data:
+    name: hce_orthanc_data
+  nginx_logs:
+    name: hce_nginx_logs
+  backend_logs:
+    name: hce_backend_logs
+  whisper_models:
+    name: hce_whisper_models
+  whisper_cpp_models:
+    name: hce_whisper_cpp_models

@@ -1,0 +1,19 @@
+{
+  "especialidad": "mastologia",
+  "prompt": "Consulta de Mastología en español. Términos: BI-RADS 0, 1, 2, 3, 4A, 4B, 4C, 5, 6, TNM, AJCC, inmunohistoquímica, IHQ, RE, RP, HER2/neu, FISH, Ki-67, Luminal A, Luminal B, Triple Negativo, cuadrante superior externo, CSE, CSI, CII, CIE, región retroareolar, nódulo, quiste, microcalcificaciones, distorsión arquitectural, mamografía bilateral, eco mamario, biopsia core, adenopatía axilar, ganglio centinela, mastectomía, menarquia, menopausia, lactancia, terapia hormonal.",
+  "reemplazos": [
+    { "patron": "\\b(bi[\\s-]?rads|be[\\s-]?i?rads|birads|by[\\s-]?rads|birad)\\s*([0-6])\\s*([abc])?\\b", "valor_fn": "birads" },
+    { "patron": "\\b(bi[\\s-]?rads|be[\\s-]?i?rads|birads)\\b", "valor": "BI-RADS" },
+    { "patron": "\\b(her\\s*dos|her[\\s-]?2\\s*/?\\s*neu|her[\\s-]?2)\\b", "valor": "HER2/neu" },
+    { "patron": "\\b(ki[\\s-]?(sesenta y siete|67))\\b", "valor": "Ki-67" },
+    { "patron": "\\b(i\\.?h\\.?q\\.?)\\b", "valor": "IHQ" },
+    { "patron": "\\b(t\\.?n\\.?m\\.?)\\b", "valor": "TNM" },
+    { "patron": "\\b(c\\.?s\\.?e\\.?)\\b", "valor": "CSE" },
+    { "patron": "\\b(c\\.?s\\.?i\\.?)\\b", "valor": "CSI" },
+    { "patron": "\\b(c\\.?i\\.?i\\.?)\\b", "valor": "CII" },
+    { "patron": "\\b(c\\.?i\\.?e\\.?)\\b", "valor": "CIE" },
+    { "patron": "\\b(f\\.?i\\.?s\\.?h\\.?)\\b", "valor": "FISH" },
+    { "patron": "\\b(a\\.?c\\.?r\\.?)\\b", "valor": "ACR" },
+    { "patron": "\\b(a\\.?j\\.?c\\.?c\\.?)\\b", "valor": "AJCC" }
+  ]
+}

@@ -1,0 +1,56 @@
+/* frontend/src/App.css — Estilos clínicos premium */
+/* Los tokens de diseño están en index.css */
+
+.login-bg {
+  background: linear-gradient(135deg, var(--bg-app) 0%, #e2e8f0 100%);
+  position: relative;
+}
+
+[data-theme="dark"] .login-bg {
+  background: linear-gradient(135deg, #0b0f19 0%, #161e2e 100%);
+}
+
+.card {
+  animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.card:hover {
+  border-color: var(--primary-light);
+  box-shadow: var(--shadow-lg);
+}
+
+/* Spinner para loading state */
+.spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-radius: 50%;
+  border-top-color: white;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Select estilizado */
+select {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  font-size: 0.9rem;
+}
+
+select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-light);
+}

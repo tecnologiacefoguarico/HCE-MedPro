@@ -1,0 +1,17 @@
+{
+  "especialidad": "ginecologia",
+  "prompt": "Consulta de Ginecología y Obstetricia en español. Términos: O-RADS 1, 2, 3, 4, 5, FIGO, invasión miometrial, invasión estromal cervical, v-NOTES, SEGO 2026, HL7/FHIR, laparoscopia, cirugía robótica, minilaparotomía, FUM, gestas, partos, abortos, cesáreas, menarquia, citología, VPH, HPV, ectropion, mioma intramural, subseroso, submucoso, adenomiosis, endometriosis, endometrioma, fondo de saco de Douglas, histerosalpingografía, HSG, ecografía Doppler, DIU, implante subdérmico.",
+  "reemplazos": [
+    { "patron": "\\b(o[\\s-]?rads|orads)\\s*([1-5])\\b", "valor": "O-RADS \\2" },
+    { "patron": "\\b(o[\\s-]?rads|orads)\\b", "valor": "O-RADS" },
+    { "patron": "\\b(v[\\s-]?notes|ve[\\s-]?notes|b[\\s-]?notes|vnotes)\\b", "valor": "v-NOTES" },
+    { "patron": "\\b(figo)\\b", "valor": "FIGO" },
+    { "patron": "\\b(sego)\\b", "valor": "SEGO" },
+    { "patron": "\\b(hl\\s*7\\s*/?\\s*fhir|hl7\\s*fhir)\\b", "valor": "HL7/FHIR" },
+    { "patron": "\\b(h\\.?s\\.?g\\.?)\\b", "valor": "HSG" },
+    { "patron": "\\b(f\\.?u\\.?m\\.?)\\b", "valor": "FUM" },
+    { "patron": "\\b(v\\.?p\\.?h\\.?)\\b", "valor": "VPH" },
+    { "patron": "\\b(d\\.?i\\.?u\\.?)\\b", "valor": "DIU" },
+    { "patron": "\\b(o\\.?c\\.?e\\.?)\\b", "valor": "OCE" }
+  ]
+}

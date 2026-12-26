@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>HCE-MedPro — Arquitectura del Sistema</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+  
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  body {
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    background: #0A1628;
+    color: #E2E8F0;
+    min-height: 100vh;
+    padding: 2rem;
+  }
+  
+  .header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+  
+  .header-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(0, 102, 204, 0.2);
+    border: 1px solid rgba(0, 102, 204, 0.5);
+    border-radius: 999px;
+    padding: 0.3rem 1rem;
+    font-size: 0.75rem;
+    color: #60A5FA;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    font-weight: 600;
+    margin-bottom: 1rem;
+  }
+  
+  .header h1 {
+    font-size: clamp(1.5rem, 3vw, 2.25rem);
+    font-weight: 700;
+    background: linear-gradient(135deg, #60A5FA 0%, #34D399 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 0.5rem;
+  }
+  
+  .header p {
+    color: #64748B;
+    font-size: 0.95rem;
+  }
+  
+  /* ═══ GRID PRINCIPAL ═══ */
+  .arch-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  
+  @media (max-width: 768px) {
+    .arch-grid { grid-template-columns: 1fr; }
+  }
+  
+  /* ═══ CARDS ═══ */
+  .card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px;
+    padding: 1.5rem;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  
+  .card:hover {
+    border-color: rgba(0, 102, 204, 0.4);
+    transform: translateY(-2px);
+  }
+  
+  .card-full { grid-column: 1 / -1; }
+  
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+  
+  .card-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+  
+  .card-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #E2E8F0;
+  }
+  
+  .card-subtitle {
+    font-size: 0.75rem;
+    color: #64748B;
+    margin-top: 0.1rem;
+  }
+  
+  /* ═══ TECH TAGS ═══ */
+  .tech-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+  
+  .tech-tag {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 4px;
+    padding: 0.25rem 0.6rem;
+    font-size: 0.72rem;
+    font-family: 'IBM Plex Mono', monospace;
+    color: #94A3B8;
+    font-weight: 500;
+  }
+  
+  /* ═══ MÓDULOS CLÍNICOS ═══ */
+  .modules-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 0.75rem;
+  }
+  
+  .module-item {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 8px;
+    padding: 0.875rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    transition: border-color 0.2s;
+  }
+  
+  .module-item:hover { border-color: rgba(52, 211, 153, 0.4); }
+  
+  .module-emoji { font-size: 1.25rem; }
+  
+  .module-name {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #CBD5E1;
+  }
+  
+  .module-desc {
+    font-size: 0.7rem;
+    color: #64748B;
+    line-height: 1.4;
+  }
+  
+  /* ═══ BI-RADS VISUAL ═══ */
+  .birads-grid {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    gap: 0.4rem;
+    margin-top: 0.75rem;
+  }
+  
+  .birads-item {
+    border-radius: 6px;
+    padding: 0.6rem 0.3rem;
+    text-align: center;
+    font-weight: 700;
+    font-size: 0.7rem;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  
+  .birads-0  { background: rgba(124,58,237,0.2); border: 1px solid rgba(124,58,237,0.5); color: #A78BFA; }
+  .birads-12 { background: rgba(22,163,74,0.2);  border: 1px solid rgba(22,163,74,0.5);  color: #4ADE80; }
+  .birads-3  { background: rgba(217,119,6,0.2);  border: 1px solid rgba(217,119,6,0.5);  color: #FCD34D; }
+  .birads-4a { background: rgba(234,88,12,0.2);  border: 1px solid rgba(234,88,12,0.5);  color: #FB923C; }
+  .birads-4b { background: rgba(220,38,38,0.25); border: 1px solid rgba(220,38,38,0.5);  color: #FCA5A5; }
+  .birads-4c { background: rgba(153,27,27,0.3);  border: 1px solid rgba(153,27,27,0.7);  color: #FCA5A5; }
+  .birads-5  { background: rgba(127,29,29,0.4);  border: 1px solid rgba(185,28,28,0.7);  color: #FEE2E2; }
+  .birads-6  { background: rgba(30,41,59,0.6);   border: 1px solid rgba(148,163,184,0.3); color: #94A3B8; }
+  
+  .birads-sub {
+    font-size: 0.55rem;
+    font-weight: 400;
+    opacity: 0.7;
+    margin-top: 0.2rem;
+  }
+  
+  /* ═══ FASES ═══ */
+  .phases {
+    display: flex;
+    gap: 0;
+    margin-top: 1rem;
+    position: relative;
+  }
+  
+  .phase {
+    flex: 1;
+    padding: 1rem 0.75rem;
+    border-radius: 8px;
+    position: relative;
+    text-align: center;
+  }
+  
+  .phase:not(:last-child)::after {
+    content: '→';
+    position: absolute;
+    right: -0.6rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #475569;
+    font-size: 1rem;
+    z-index: 1;
+  }
+  
+  .phase-1 { background: rgba(0,102,204,0.15); border: 1px solid rgba(0,102,204,0.3); }
+  .phase-2 { background: rgba(124,58,237,0.15); border: 1px solid rgba(124,58,237,0.3); }
+  .phase-3 { background: rgba(217,119,6,0.15); border: 1px solid rgba(217,119,6,0.3); }
+  .phase-4 { background: rgba(22,163,74,0.15); border: 1px solid rgba(22,163,74,0.3); }
+  
+  .phase-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    font-size: 0.7rem;
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+  
+  .p1 .phase-num { background: #0066CC; color: white; }
+  .p2 .phase-num { background: #7C3AED; color: white; }
+  .p3 .phase-num { background: #D97706; color: white; }
+  .p4 .phase-num { background: #16A34A; color: white; }
+  
+  .phase-title {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #CBD5E1;
+    display: block;
+    margin-bottom: 0.3rem;
+  }
+  
+  .phase-items {
+    font-size: 0.65rem;
+    color: #64748B;
+    line-height: 1.5;
+  }
+  
+  /* ═══ SEGURIDAD ═══ */
+  .security-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+  
+  .sec-item {
+    background: rgba(220,38,38,0.08);
+    border: 1px solid rgba(220,38,38,0.2);
+    border-radius: 6px;
+    padding: 0.6rem;
+    font-size: 0.7rem;
+    color: #FCA5A5;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  
+  /* ═══ DIVIDER ═══ */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+    margin: 1.5rem 0;
+  }
+  
+  /* ═══ MCPs ═══ */
+  .mcp-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-top: 0.75rem;
+  }
+  
+  .mcp-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 6px;
+    font-size: 0.78rem;
+  }
+  
+  .mcp-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  
+  .mcp-connected { background: #22C55E; }
+  .mcp-recommend { background: #F59E0B; }
+  .mcp-optional  { background: #64748B; }
+  
+  .mcp-name { font-weight: 600; color: #CBD5E1; min-width: 120px; }
+  .mcp-desc { color: #64748B; font-size: 0.7rem; }
+  
+  /* ═══ FOOTER ═══ */
+  .footer {
+    text-align: center;
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    font-size: 0.75rem;
+    color: #475569;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-badge">🏥 Sistema Médico On-Premise</div>
+  <h1>HCE-MedPro — Arquitectura del Sistema</h1>
+  <p>Historia Clínica Electrónica · Mastología · Cirugía General · PACS DICOM</p>
+</div>
+
+<div class="arch-grid">
+
+  <!-- STACK TECNOLÓGICO -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(0,102,204,0.2);">🖥️</div>
+      <div>
+        <div class="card-title">Frontend</div>
+        <div class="card-subtitle">Interfaz clínica React</div>
+      </div>
+    </div>
+    <div class="tech-list">
+      <span class="tech-tag">React 18</span>
+      <span class="tech-tag">TypeScript</span>
+      <span class="tech-tag">Zustand</span>
+      <span class="tech-tag">React Query</span>
+      <span class="tech-tag">React Hook Form</span>
+      <span class="tech-tag">Zod</span>
+      <span class="tech-tag">SVG Mastograma</span>
+      <span class="tech-tag">OHIF Viewer</span>
+      <span class="tech-tag">Recharts</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(124,58,237,0.2);">⚡</div>
+      <div>
+        <div class="card-title">Backend</div>
+        <div class="card-subtitle">API clínica FastAPI</div>
+      </div>
+    </div>
+    <div class="tech-list">
+      <span class="tech-tag">Python 3.11</span>
+      <span class="tech-tag">FastAPI</span>
+      <span class="tech-tag">SQLAlchemy</span>
+      <span class="tech-tag">Alembic</span>
+      <span class="tech-tag">Pydantic v2</span>
+      <span class="tech-tag">JWT + bcrypt</span>
+      <span class="tech-tag">Motor BI-RADS</span>
+      <span class="tech-tag">Motor TNM</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(22,163,74,0.2);">🗄️</div>
+      <div>
+        <div class="card-title">Datos & PACS</div>
+        <div class="card-subtitle">Almacenamiento clínico</div>
+      </div>
+    </div>
+    <div class="tech-list">
+      <span class="tech-tag">PostgreSQL 15</span>
+      <span class="tech-tag">Orthanc PACS</span>
+      <span class="tech-tag">DICOM</span>
+      <span class="tech-tag">MinIO S3</span>
+      <span class="tech-tag">Nginx</span>
+      <span class="tech-tag">Docker Compose</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(220,38,38,0.2);">🔐</div>
+      <div>
+        <div class="card-title">Seguridad</div>
+        <div class="card-subtitle">HIPAA-inspired</div>
+      </div>
+    </div>
+    <div class="security-grid">
+      <div class="sec-item">🛡️ SQL Injection</div>
+      <div class="sec-item">🛡️ XSS/CSRF</div>
+      <div class="sec-item">🔒 AES-256</div>
+      <div class="sec-item">📝 Audit Log</div>
+      <div class="sec-item">⏱️ Rate Limit</div>
+      <div class="sec-item">🎭 RBAC</div>
+    </div>
+  </div>
+
+  <!-- BI-RADS -->
+  <div class="card card-full">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(217,119,6,0.2);">🔬</div>
+      <div>
+        <div class="card-title">Motor BI-RADS — Clasificación Mamaria (ACR)</div>
+        <div class="card-subtitle">Validación obligatoria + conducta clínica automática</div>
+      </div>
+    </div>
+    <div class="birads-grid">
+      <div class="birads-item birads-0">0<div class="birads-sub">Incompleto</div></div>
+      <div class="birads-item birads-12">1<div class="birads-sub">Normal</div></div>
+      <div class="birads-item birads-12">2<div class="birads-sub">Benigno</div></div>
+      <div class="birads-item birads-3">3<div class="birads-sub">Prob. benigno</div></div>
+      <div class="birads-item birads-4a">4A<div class="birads-sub">Baja sospecha</div></div>
+      <div class="birads-item birads-4b">4B<div class="birads-sub">Sospecha media</div></div>
+      <div class="birads-item birads-4c">4C<div class="birads-sub">Alta sospecha</div></div>
+      <div class="birads-item birads-5">5<div class="birads-sub">Malignidad</div></div>
+      <div class="birads-item birads-6">6<div class="birads-sub">Confirmado</div></div>
+    </div>
+  </div>
+
+  <!-- MÓDULOS CLÍNICOS -->
+  <div class="card card-full">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(52,211,153,0.2);">🩺</div>
+      <div>
+        <div class="card-title">Módulos Clínicos del Sistema</div>
+        <div class="card-subtitle">Funcionalidades especializadas por especialidad</div>
+      </div>
+    </div>
+    <div class="modules-grid">
+      <div class="module-item">
+        <span class="module-emoji">🗂️</span>
+        <span class="module-name">Expediente Único</span>
+        <span class="module-desc">Múltiples especialidades por paciente</span>
+      </div>
+      <div class="module-item">
+        <span class="module-emoji">🎯</span>
+        <span class="module-name">Mastograma SVG</span>
+        <span class="module-desc">5 cuadrantes interactivos con hallazgos</span>
+      </div>
+      <div class="module-item">
+        <span class="module-emoji">📊</span>
+        <span class="module-name">BI-RADS Engine</span>
+        <span class="module-desc">Clasificación + conducta automática</span>
+      </div>
+      <div class="module-item">
+        <span class="module-emoji">🔬</span>
+        <span class="module-name">TNM Staging</span>
+        <span class="module-desc">AJCC 8va ed. con estadio automático</span>
+      </div>
+      <div class="module-item">
+        <span class="module-emoji">🧬</span>
+        <span class="module-name">Inmunohistoquímica</span>
+        <span class="module-desc">RE/RP/HER2/Ki67 + subtipo molecular</span>
+      </div>
+      <div class="module-item">
+        <span class="module-emoji">⚕️</span>
+        <span class="module-name">Escala ASA</span>
+        <span class="module-desc">Riesgo quirúrgico I–VI con guía</span>
+      </div>
+      <div class="module-item">
+        <span class="module-emoji">📈</span>
+        <span class="module-name">Índice Charlson</span>
+        <span class="module-desc">19 comorbilidades + ajuste por edad</span>
+      </div>
+      <div class="module-item">
+        <span class="module-emoji">🖼️</span>
+        <span class="module-name">PACS / DICOM</span>
+        <span class="module-desc">Orthanc + OHIF Viewer integrado</span>
+      </div>
+      <div class="module-item">
+        <span class="module-emoji">📄</span>
+        <span class="module-name">Informes IA</span>
+        <span class="module-desc">Borrador automático editable y firmable</span>
+      </div>
+      <div class="module-item">
+        <span class="module-emoji">🔑</span>
+        <span class="module-name">RBAC + Audit</span>
+        <span class="module-desc">5 roles + trazabilidad completa</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- FASES DE DESARROLLO -->
+  <div class="card card-full">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(96,165,250,0.2);">🗓️</div>
+      <div>
+        <div class="card-title">Plan de Desarrollo — 4 Fases</div>
+        <div class="card-subtitle">Roadmap técnico estimado: 12-14 semanas</div>
+      </div>
+    </div>
+    <div class="phases">
+      <div class="phase phase-1 p1">
+        <div class="phase-num">1</div>
+        <span class="phase-title">Infraestructura</span>
+        <div class="phase-items">Docker<br>PostgreSQL<br>Nginx SSL<br>Orthanc<br>OHIF</div>
+      </div>
+      <div class="phase phase-2 p2">
+        <div class="phase-num">2</div>
+        <span class="phase-title">Backend Clínico</span>
+        <div class="phase-items">FastAPI<br>Auth JWT<br>RBAC<br>BI-RADS<br>TNM · ASA</div>
+      </div>
+      <div class="phase phase-3 p3">
+        <div class="phase-num">3</div>
+        <span class="phase-title">PACS Integration</span>
+        <div class="phase-items">DICOM<br>Orthanc API<br>OHIF Bridge<br>Estudios<br>Vinculación</div>
+      </div>
+      <div class="phase phase-4 p4">
+        <div class="phase-num">4</div>
+        <span class="phase-title">Frontend React</span>
+        <div class="phase-items">Dashboard<br>Mastograma<br>Formularios<br>Informes<br>Admin</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MCPs -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(251,191,36,0.2);">🔌</div>
+      <div>
+        <div class="card-title">MCPs Configurados</div>
+        <div class="card-subtitle">Conectores para desarrollo</div>
+      </div>
+    </div>
+    <div class="mcp-list">
+      <div class="mcp-item">
+        <span class="mcp-dot mcp-connected"></span>
+        <span class="mcp-name">Google Drive</span>
+        <span class="mcp-desc">Docs, specs, backups config</span>
+      </div>
+      <div class="mcp-item">
+        <span class="mcp-dot mcp-recommend"></span>
+        <span class="mcp-name">GitHub</span>
+        <span class="mcp-desc">Código fuente + CI/CD</span>
+      </div>
+      <div class="mcp-item">
+        <span class="mcp-dot mcp-optional"></span>
+        <span class="mcp-name">PostgreSQL</span>
+        <span class="mcp-desc">Queries directas (solo dev)</span>
+      </div>
+      <div class="mcp-item">
+        <span class="mcp-dot mcp-optional"></span>
+        <span class="mcp-name">Docker</span>
+        <span class="mcp-desc">Gestión de contenedores</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SKILLS -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:rgba(52,211,153,0.2);">⚙️</div>
+      <div>
+        <div class="card-title">Skills del Proyecto</div>
+        <div class="card-subtitle">Contexto especializado por dominio</div>
+      </div>
+    </div>
+    <div class="mcp-list">
+      <div class="mcp-item">
+        <span class="mcp-dot" style="background:#0066CC;"></span>
+        <span class="mcp-name">hce-clinical-mastologia</span>
+        <span class="mcp-desc">BI-RADS · TNM · IHQ · Charlson</span>
+      </div>
+      <div class="mcp-item">
+        <span class="mcp-dot" style="background:#7C3AED;"></span>
+        <span class="mcp-name">hce-frontend-premium</span>
+        <span class="mcp-desc">React · Mastograma · Tokens</span>
+      </div>
+      <div class="mcp-item">
+        <span class="mcp-dot" style="background:#DC2626;"></span>
+        <span class="mcp-name">hce-backend-security</span>
+        <span class="mcp-desc">FastAPI · JWT · Audit · RBAC</span>
+      </div>
+      <div class="mcp-item">
+        <span class="mcp-dot" style="background:#D97706;"></span>
+        <span class="mcp-name">hce-infraestructura-docker</span>
+        <span class="mcp-desc">Docker · Nginx · Orthanc · SSL</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  HCE-MedPro v1.0 · Sistema de Historia Clínica Electrónica Especializada · Mastología & Cirugía General<br>
+  Arquitectura On-Premise · Docker · FastAPI · React · PostgreSQL · Orthanc PACS
+</div>
+
+</body>
+</html>
